@@ -299,9 +299,11 @@ class OnitamaTUI(App):
                 board_text, 
                 legal_moves, 
                 active_cards
+                True  # Verbose mode for debugging
             )
             
             # Since the logger proved it returns a clean dictionary structure:
+            logging.debug(f"🤖 [VERBOSE] Parsed LLM response dictionary: {chosen_response}")
             if isinstance(chosen_response, dict) and "move_id" in chosen_response:
                 raw_id = chosen_response["move_id"]
                 

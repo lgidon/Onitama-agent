@@ -6,7 +6,7 @@
 # Blue team starts on row 4
 RED_THRONE = (0,2)
 BLUE_THRONE = (4,2)
-EMPTY = '. '
+EMPTY = ' .'
 
 # Test cards, will be updated
 CARDS = {
@@ -27,9 +27,9 @@ class OnitamaGame:
         '''
         self.board = [
             ['RS', 'RS', 'RM', 'RS', 'RS'],
-            ['. ',  '. ',  '. ',  '. ',  '. '],
-            ['. ',  '. ',  '. ',  '. ',  '. '],
-            ['. ',  '. ',  '. ',  '. ',  '. '],
+            [EMPTY,  EMPTY,  EMPTY,  EMPTY,  EMPTY],
+            [EMPTY,  EMPTY,  EMPTY,  EMPTY,  EMPTY],
+            [EMPTY,  EMPTY,  EMPTY,  EMPTY,  EMPTY],
             ['BS', 'BS', 'BM', 'BS', 'BS']
         ]
 
@@ -64,7 +64,7 @@ class OnitamaGame:
         prefix = 'B' if player == 'blue' else 'R'
         # Multiplier to invert movement offsets for Red (since they face down)
         direction = -1 if player == 'blue' else 1
-
+        counter = 1
         for r in range(5):
             for c in range(5):
                 piece = self.board[r][c]
@@ -80,12 +80,14 @@ class OnitamaGame:
                                 target_piece = self.board[target_r][target_c]
                                 if not target_piece.startswith(prefix):
                                     legal_moves.append({
+                                        "id" : counter,
                                         "card" : card,
                                         "from" : (r, c),
                                         "to" : (target_r, target_c),
                                         "piece" :   piece
-                                    }
-                                    )
+                                    })
+                                    counter += 1
+                                    
         return legal_moves
     
     def make_move(self, move):
@@ -121,6 +123,23 @@ class OnitamaGame:
             self.red_cards.append(self.table_card)
             self.turn = 'blue'
         self.table_card = card_used
+
+    def get_text_representation(self) -> str:
+        """Returns a clean text/markdown representation of the board state for the LLM."""
+        lines = []
+        lines.append("Board State (5x5 Grid):")
+        for r_idx, row in enumerate(self.board):
+            # Format rows like: "| RS | .  | RM | .  | RS |"
+            row_str = " | ".join(f"{piece:2}" for piece in row)
+            lines.append(f"Row {r_idx}: | {row_str} |")
+        
+        # Add active hands and cards to the context
+        lines.append(f"\nBlue Hand (Active): {self.blue_cards}")
+        lines.append(f"Red Hand: {self.red_cards}")
+        lines.append(f"Side Card (Neutral): {self.table_card}")
+        lines.append(f"Current Active Turn: {self.turn.upper()}")
+        
+        return "\n".join(lines)
 
 if __name__ == "__main__":
     game = OnitamaGame()

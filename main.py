@@ -1,0 +1,34 @@
+# main.py
+from onitama_game import OnitamaGame
+from onitama_agent import get_local_agent_move
+
+def play_game():
+    game = OnitamaGame()
+    
+    while game.winner is None:
+        game.display_board()
+        legal_moves = game.get_legal_moves(game.turn)
+        
+        if not legal_moves:
+            break
+            
+        if game.turn == 'blue':
+            print("--- YOUR TURN (BLUE) ---")
+            for idx, m in enumerate(legal_moves):
+                print(f"ID {idx}: Move {m['piece']} from {m['from']} to {m['to']} using {m['card']}")
+            choice = int(input("\nEnter chosen ID: "))
+            chosen_move = legal_moves[choice]
+        else:
+            # AI player
+            print("🤖 Agent (Red) is thinking...")
+            board_text = game.get_text_representation()
+            
+            # Call the agent module
+            chosen_move = get_local_agent_move(board_text, legal_moves)
+            
+        game.make_move(chosen_move)
+        
+    print(f"Game Over! Winner: {game.winner}")
+
+if __name__ == "__main__":
+    play_game()

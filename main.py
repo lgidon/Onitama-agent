@@ -2,6 +2,9 @@
 from onitama_game import OnitamaGame
 from onitama_agent import get_local_agent_move
 
+from utility import setup_logger
+import logging
+
 def play_game():
     game = OnitamaGame()
     
@@ -31,4 +34,6 @@ def play_game():
     print(f"Game Over! Winner: {game.winner}")
 
 if __name__ == "__main__":
+    setup_logger()  # Starts the log engine
+    logging.info("Game started via CLI environment.")
     play_game()

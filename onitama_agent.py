@@ -1,6 +1,8 @@
 import json
 import requests
 from constants import CARD_DATABASE
+from utility import log_board_state, log_legal_moves, log_move_execution
+import logging
 
 # Point this to the port your Go TUI / llamafile is listening on
 LOCAL_API_URL = "http://127.0.0.1:8080/v1/chat/completions"
@@ -74,9 +76,9 @@ Analyze the options and select the best 'move_id'. Respond ONLY with the raw JSO
         raw_content = result['choices'][0]['message']['content'].strip()
 
         if verbose:
-            print("\n--- [VERBOSE] RAW LLM OUTPUT START ---")
-            print(raw_content)
-            print("--- [VERBOSE] RAW LLM OUTPUT END ---\n")
+            logging.debug("\n--- [VERBOSE] RAW LLM OUTPUT START ---")
+            logging.debug(raw_content)
+            logging.debug("--- [VERBOSE] RAW LLM OUTPUT END ---\n")
             
         # Clean potential markdown fences (like ```json ... ```) if the model adds them
         if raw_content.startswith("```"):

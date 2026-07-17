@@ -10,6 +10,8 @@ from textual.widgets import Header, Footer, Static, RichLog, Button, Input
 from onitama_game import OnitamaGame
 from onitama_agent import get_local_agent_move
 from constants import CARD_DATABASE
+import logging
+from utility import setup_logger
 
 executor = ThreadPoolExecutor(max_workers=1)
 
@@ -366,5 +368,7 @@ class OnitamaTUI(App):
         self.update_ui()
 
 if __name__ == "__main__":
+    setup_logger()  # Starts the log engine
+    logging.info("Game started via CLI environment.")
     app = OnitamaTUI()
     app.run()

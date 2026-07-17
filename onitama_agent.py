@@ -68,7 +68,7 @@ Analyze the options and select the best 'move_id'. Respond ONLY with the raw JSO
     }
 
     try:
-        response = requests.post(LOCAL_API_URL, json=payload, timeout=10)
+        response = requests.post(LOCAL_API_URL, json=payload, timeout=60)
         response.raise_for_status()
         result = response.json()
         raw_content = result['choices'][0]['message']['content'].strip()

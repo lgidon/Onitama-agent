@@ -32,7 +32,7 @@ class OnitamaTUI(App):
     Screen {
         layout: grid;
         grid-size: 2 1;
-        grid-columns: 32 cells 1fr;
+        grid-columns: 32 1fr;
         background: #111;
     }
 
@@ -55,7 +55,7 @@ class OnitamaTUI(App):
 
     #card-section {
         background: #1e1e1e;
-        border: rounded $primary;
+        border: round $primary;
         padding: 1;
         margin-bottom: 1;
     }

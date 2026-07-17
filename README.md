@@ -4,6 +4,10 @@
 
 *Features, UI components, and prompt structures are under active development and subject to change.*
 
+----
+
+![Onitama TUI Gameplay](Assets/Onitama.gif)
+
 An elegant, terminal-based implementation of the abstract strategy board game Onitama, featuring both a classic Command Line Interface (CLI) and an asynchronous Terminal User Interface (TUI). The game is powered by a **local** AI agent using a local LLM (such as Qwen 2.5) to analyze board positions, select moves, and explain its strategic reasoning in real time.
 
 ## 🚀 Features

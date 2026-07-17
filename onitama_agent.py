@@ -94,12 +94,12 @@ Analyze the options and select the best 'move_id'. Respond ONLY with the raw JSO
         # 6. Safety validation: Did the LLM pick an ID that actually exists?
         if 0 <= chosen_id < len(legal_moves):
             chosen_move = legal_moves[chosen_id]
-            reason_response = "🤖 Agent's Tactical Thought: {reasoning}"
+            reason_response = f"🤖 Agent's Tactical Thought: {reasoning}"
             # print(f"🤖 Agent's Tactical Thought: {reasoning}")
             # return legal_moves[chosen_id]
         else:
             chosen_move = legal_moves[0]
-            reason_response = "⚠️ Agent chose an out-of-bounds move ID ({chosen_id}). Falling back to the first legal move."
+            reason_response = f"⚠️ Agent chose an out-of-bounds move ID ({chosen_id}). Falling back to the first legal move."
             # print(f"⚠️ Agent chose an out-of-bounds move ID ({chosen_id}). Falling back to ID 0.")
             # return legal_moves[0]
         return {

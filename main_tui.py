@@ -173,15 +173,15 @@ class OnitamaTUI(App):
         """Translates the backend matrix into a beautifully styled TUI display string."""
         board_str = []
         board_str.append("[bold gray]      0   1   2   3   4[/]")
-        board_str.append("    +---+---+---+---+---+")
+        board_str.append("    +----+----+----+----+---+")
         for r_idx, row in enumerate(self.game.board):
             row_cells = []
             for col_idx, piece in enumerate(row):
                 if piece == "." or piece == " .":
                     if (r_idx, col_idx) in [(0, 2), (4, 2)]:
-                        row_cells.append("[bold yellow]Ω[/]")
+                        row_cells.append("[bold yellow] Ω[/]")
                     else:
-                        row_cells.append("[gray].[/]")
+                        row_cells.append("[gray] .[/]")
                 elif piece.startswith("R"):
                     row_cells.append(f"[{STYLE_RED}]{piece}[/]")
                 elif piece.startswith("B"):
@@ -191,7 +191,7 @@ class OnitamaTUI(App):
             
             middle_section = " | ".join(row_cells)
             board_str.append(f"  {r_idx} | {middle_section} |")
-            board_str.append("    +---+---+---+---+---+")
+            board_str.append("    +----+----+----+----+----+")
         
         current_turn_color = STYLE_BLUE if self.game.turn == 'blue' else STYLE_RED
         board_str.append(f"\n TURN: [{current_turn_color}]{self.game.turn.upper()}[/]")

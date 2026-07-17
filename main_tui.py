@@ -160,7 +160,7 @@ class OnitamaTUI(App):
                 with Vertical(id="opponent-cards-pane", classes="card-column"):
                     yield Static(id="opponent-cards-widget")
             with Vertical(id="game-log"):
-                yield RichLog(max_lines=200, highlight=True, id="log-view")
+                yield RichLog(max_lines=200, highlight=True, id="log-view", markup=True)
                 
         yield Footer()
 
@@ -293,20 +293,20 @@ class OnitamaTUI(App):
         loop = asyncio.get_running_loop()
         try:
             # Fetch the parsed response dictionary straight from your agent module
-            chosen_response = await loop.run_in_executor(
+            ai_response = await loop.run_in_executor(
                 executor, 
                 get_local_agent_move, 
                 board_text, 
                 legal_moves, 
-                active_cards
+                active_cards,
                 True  # Verbose mode for debugging
             )
             
             # Since the logger proved it returns a clean dictionary structure:
-            logging.debug(f"🤖 [VERBOSE] Parsed LLM response dictionary: {chosen_response}")
-            if isinstance(chosen_response, dict) and "move_id" in chosen_response:
-                raw_id = chosen_response["move_id"]
-                
+            logging.debug(f"🤖 [VERBOSE] Parsed LLM response dictionary: {ai_response}")
+            if isinstance(ai_response, dict) and "move_id" in ai_response:
+                raw_id = ai_response["move_id"]
+
                 # Check for that weird edge case exception where the LLM returns a list instead of an integer
                 if isinstance(raw_id, list) and len(raw_id) > 0:
                     move_id = int(raw_id[0].get("id", 0)) # Grab the first item's ID safely
@@ -318,7 +318,7 @@ class OnitamaTUI(App):
                     actual_move = legal_moves[move_id]
                     self.game.make_move(actual_move)
                     
-                    reasoning = chosen_response.get("reasoning", "No explanation provided.")
+                    reasoning = ai_response.get("reasoning", "No explanation provided.")
                     self.log_message(f"🤖 [red]AI Move Chosen[/]: ID {move_id} ({actual_move['piece']} -> {actual_move['to']})")
                     self.log_message(f"💡 [italic gray]Reasoning: {reasoning}[/]")
                 else:

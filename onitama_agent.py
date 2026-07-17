@@ -93,21 +93,47 @@ Analyze the options and select the best 'move_id'. Respond ONLY with the raw JSO
 
         # 6. Safety validation: Did the LLM pick an ID that actually exists?
         if 0 <= chosen_id < len(legal_moves):
-            print(f"🤖 Agent's Tactical Thought: {reasoning}")
-            return legal_moves[chosen_id]
+            chosen_move = legal_moves[chosen_id]
+            reason_response = "🤖 Agent's Tactical Thought: {reasoning}"
+            # print(f"🤖 Agent's Tactical Thought: {reasoning}")
+            # return legal_moves[chosen_id]
         else:
-            print(f"⚠️ Agent chose an out-of-bounds move ID ({chosen_id}). Falling back to ID 0.")
-            return legal_moves[0]
+            chosen_move = legal_moves[0]
+            reason_response = "⚠️ Agent chose an out-of-bounds move ID ({chosen_id}). Falling back to the first legal move."
+            # print(f"⚠️ Agent chose an out-of-bounds move ID ({chosen_id}). Falling back to ID 0.")
+            # return legal_moves[0]
+        return {
+            "chosen_move": chosen_move,
+            "move_id": chosen_id,
+            "reasoning": reason_response,
+            "raw_llm_output": raw_content
+        }
 
     except requests.exceptions.RequestException as e:
-        print(f"❌ Failed to connect to local LLM server: {e}")
-        print("Falling back to first legal move.")
-        return legal_moves[0]
+        # print(f"❌ Failed to connect to local LLM server: {e}")
+        # print("Falling back to first legal move.")
+        # return legal_moves[0]
+        chosen_move = legal_moves[0]
+        reason_response = f"❌ Failed to connect to local LLM server: {e}. Falling back to the first legal move."
+        return {
+            "chosen_move": chosen_move,
+            "move_id": 0,
+            "reasoning": reason_response,
+            "raw_llm_output": None  
+        }
         
     except (json.JSONDecodeError, ValueError) as e:
-        print(f"⚠️ Failed to parse LLM response. Raw output was:\n{raw_content}")
-        print("Falling back to first legal move.")
-        return legal_moves[0]
+        # print(f"⚠️ Failed to parse LLM response. Raw output was:\n{raw_content}")
+        # print("Falling back to first legal move.")
+        # return legal_moves[0]
+        chosen_move = legal_moves[0]
+        reason_response = f"⚠️ Failed to parse LLM response. Error: {e}. Falling back to the first legal move."
+        return {
+            "chosen_move": chosen_move,
+            "move_id": 0,
+            "reasoning": reason_response,
+            "raw_llm_output": raw_content
+        }
 
 def get_card_cheat_sheet(cards_in_play: list) -> str:
     """

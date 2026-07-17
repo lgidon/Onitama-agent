@@ -306,7 +306,7 @@ class OnitamaTUI(App):
                 # Double-check that the returned index is actually a valid legal move
                 if 0 <= move_id < len(legal_moves):
                     actual_move = legal_moves[move_id]
-                    self.game.make_move("red", actual_move)
+                    self.game.make_move(actual_move)
                     
                     self.log_message(f"🤖 [red]AI Move Chosen[/]: ID {move_id} ({actual_move['piece']} -> {actual_move['to']})")
                     self.log_message(f"💡 [italic gray]Reasoning: {reasoning}[/]")
@@ -314,13 +314,13 @@ class OnitamaTUI(App):
                     self.log_message(f"❌ [bold red]LLM returned out-of-bounds Move ID:[/] {move_id} (Available: 0-{len(legal_moves)-1})")
                     self.log_message(f"📄 [dim gray]Raw Payload was:[/] {chosen_response}")
                     self.log_message("⚠️ Running safety fallback move.")
-                    self.game.make_move("red", legal_moves[0])
+                    self.game.make_move(legal_moves[0])
             else:
                 # 3. Log the exact bad payload structure so you can inspect it
                 self.log_message("❌ [bold red]Bad LLM payload formulation.[/]")
                 self.log_message(f"📄 [dim gray]Raw received payload was:[/] {repr(chosen_response)}")
                 self.log_message("⚠️ Running safety fallback move.")
-                self.game.make_move("red", legal_moves[0])
+                self.game.make_move(legal_moves[0])
                 
         except Exception as e:
             self.log_message(f"❌ Core execution exception hit: [bold red]{str(e)}[/]")

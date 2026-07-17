@@ -66,7 +66,19 @@ class OnitamaTUI(App):
         background: #1e1e1e;
         border: round green;
         padding: 1;
-        overflow-y: scroll; /* Allows scrolling through all 5 cards comfortably */
+        layout: grid;
+        grid-size: 2 1; /* Split horizontally into 2 equal columns */
+        grid-columns: 1fr 1fr;
+    }
+
+    .card-column {
+        width: 100%;
+        height: 100%;
+        padding: 0 1;
+    }
+
+    #your-cards-pane {
+        border-right: thin gray;
     }
 
     #game-log {
@@ -111,10 +123,13 @@ class OnitamaTUI(App):
                 yield Input(placeholder="Type Move ID and press Enter...", id="move-input")
                 yield Button("Trigger AI Agent Turn", id="ai-trigger-btn", variant="primary")
             
-        # Right Pane: Detailed active game deck display + live system logging logs
+        # Right Pane: Detailed active game deck display (2 columns) + live system logging logs
         with Container(id="right-pane"):
-            with Vertical(id="card-section"):
-                yield Static(id="cards-widget")
+            with Horizontal(id="card-section"):
+                with Vertical(id="your-cards-pane", classes="card-column"):
+                    yield Static(id="your-cards-widget")
+                with Vertical(id="opponent-cards-pane", classes="card-column"):
+                    yield Static(id="opponent-cards-widget")
             with Vertical(id="game-log"):
                 yield RichLog(max_lines=200, highlight=True, id="log-view")
                 
@@ -153,43 +168,49 @@ class OnitamaTUI(App):
         board_str.append(f"\n TURN: [{current_turn_color}]{self.game.turn.upper()}[/]")
         return "\n".join(board_str)
 
-    def get_styled_cards(self) -> str:
-        """Renders layout grids showing card movement abilities for all 5 cards."""
-        lines = []
-        lines.append("[bold green]=== ACTIVE GAME DECK ===[/]\n")
+    def render_card_grid(self, card_name: str, owner_label: str) -> str:
+        """Helper to render a card's movement grid with rich formatting."""
+        card_data = CARD_DATABASE.get(card_name)
+        offsets = card_data["offsets"] if card_data else []
+        desc = card_data["description"] if card_data else "No description available."
         
-        def render_card_row(card_name, owner_label):
-            card_data = CARD_DATABASE.get(card_name)
-            offsets = card_data["offsets"] if card_data else []
-            desc = card_data["description"] if card_data else "No description available."
-            
-            grid = [["·" for _ in range(5)] for _ in range(5)]
-            grid[2][2] = "[yellow]O[/]"
-            for r_offset, c_offset in offsets:
-                tr, tc = 2 + r_offset, 2 + c_offset
-                if 0 <= tr < 5 and 0 <= tc < 5:
-                    grid[tr][tc] = "[green]X[/]"
-            
-            grid_lines = [" ".join(row) for row in grid]
-            
-            lines.append(f"[{STYLE_YELLOW}]{card_name.upper()}[/] ({owner_label})")
-            lines.append(f"[italic gray]'{desc}'[/]")
-            for g_line in grid_lines:
-                lines.append(f"  {g_line}")
-            lines.append("")
-
-        render_card_row(self.game.table_card, "ON TABLE - EXCHANGE POOL")
-        render_card_row(self.game.red_cards[0], "RED CARD 1")
-        render_card_row(self.game.red_cards[1], "RED CARD 2")
-        render_card_row(self.game.blue_cards[0], "BLUE CARD 1")
-        render_card_row(self.game.blue_cards[1], "BLUE CARD 2")
+        grid = [["·" for _ in range(5)] for _ in range(5)]
+        grid[2][2] = "[yellow]O[/]"
+        for r_offset, c_offset in offsets:
+            tr, tc = 2 + r_offset, 2 + c_offset
+            if 0 <= tr < 5 and 0 <= tc < 5:
+                grid[tr][tc] = "[green]X[/]"
         
-        return "\n".join(lines)
+        grid_lines = [" ".join(row) for row in grid]
+        
+        card_str = []
+        card_str.append(f"[{STYLE_YELLOW}]{card_name.upper()}[/] ({owner_label})")
+        card_str.append(f"[italic gray]'{desc}'[/]")
+        for g_line in grid_lines:
+            card_str.append(f"  {g_line}")
+        card_str.append("")
+        return "\n".join(card_str)
 
     def update_ui(self) -> None:
         """Pushes current state data to screens and changes control access properties."""
         self.query_one("#game-board-widget", Static).update(self.get_styled_board())
-        self.query_one("#cards-widget", Static).update(self.get_styled_cards())
+        
+        # Column 1: Your Cards (Blue)
+        your_cards_text = [
+            "[bold cyan]=== YOUR CARDS ===[/]\n",
+            self.render_card_grid(self.game.blue_cards[0], "BLUE CARD 1"),
+            self.render_card_grid(self.game.blue_cards[1], "BLUE CARD 2")
+        ]
+        self.query_one("#your-cards-widget", Static).update("\n".join(your_cards_text))
+
+        # Column 2: Opponent Cards (Red) + Table Card
+        opp_cards_text = [
+            "[bold red]=== OPPONENT & TABLE ===[/]\n",
+            self.render_card_grid(self.game.red_cards[0], "RED CARD 1"),
+            self.render_card_grid(self.game.red_cards[1], "RED CARD 2"),
+            self.render_card_grid(self.game.table_card, "ON TABLE - EXCHANGE POOL")
+        ]
+        self.query_one("#opponent-cards-widget", Static).update("\n".join(opp_cards_text))
         
         moves_widget = self.query_one("#moves-list-widget", Static)
         btn = self.query_one("#ai-trigger-btn", Button)
@@ -202,7 +223,6 @@ class OnitamaTUI(App):
             return
 
         if self.game.turn == "blue":
-            # Human turn processing
             self.current_legal_moves = self.game.get_legal_moves("blue")
             
             if not self.current_legal_moves:
@@ -217,10 +237,9 @@ class OnitamaTUI(App):
                 input_box.disabled = False
                 input_box.placeholder = f"Enter ID (0-{len(self.current_legal_moves)-1})..."
             
-            btn.visible = False  # Hide the AI trigger button while it's the human's turn
+            btn.visible = False
             input_box.visible = True
         else:
-            # AI turn processing
             moves_widget.update("[bold red]AI agent turn context actively selected.[/]\nClick the button below to allow the local LLM to execute.")
             btn.visible = True
             input_box.visible = False
@@ -281,17 +300,14 @@ class OnitamaTUI(App):
             if 0 <= move_id < len(self.current_legal_moves):
                 chosen_move = self.current_legal_moves[move_id]
                 
-                # Execute human selection
-                self.game.make_move("blue", chosen_move)
+                self.game.make_move(chosen_move)
                 self.log_message(f"🔵 [blue]Player Move Executed[/]: {chosen_move['piece']} to {chosen_move['to']} using {chosen_move['card']}")
                 
-                # Reset field
                 input_box = self.query_one("#move-input", Input)
                 input_box.value = ""
                 
                 self.update_ui()
                 
-                # Instantly cue up the AI's turn background execution loop
                 if not self.game.winner and self.game.turn == "red":
                     self.run_worker(self.trigger_ai_turn())
             else:

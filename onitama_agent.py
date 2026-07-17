@@ -1,10 +1,11 @@
 import json
+from logging import config
 import requests
 from constants import CARD_DATABASE
 import logging
 
 # Point this to the port your Go TUI / llamafile is listening on
-LOCAL_API_URL = "http://127.0.0.1:8080/v1/chat/completions"
+LOCAL_API_URL = config["api"]["url"]  # e.g., "http://
 
 def get_local_agent_move(board_text: str, legal_moves: list, cards_in_play: list, verbose: bool = False) -> dict:
     """
@@ -59,17 +60,17 @@ Analyze the options and select the best 'move_id'. Respond ONLY with the raw JSO
 
     # 4. Query your local llamafile server
     payload = {
-        "model": "qwen2.5-coder-3b-instruct", # The name doesn't strictly matter for local llamafiles, but good practice
+        "model": config["api"]["model_name"], # The name doesn't strictly matter for local llamafiles, but good practice
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt}
         ],
-        "temperature": 0.1,  # Keep the model's choices highly logical and stable
+        "temperature": config["api"]["temperature"],  # Keep the model's choices highly logical and stable
         "max_tokens": 300
     }
 
     try:
-        response = requests.post(LOCAL_API_URL, json=payload, timeout=60)
+        response = requests.post(LOCAL_API_URL, json=payload, timeout=config["api"]["timeout"])
         response.raise_for_status()
         result = response.json()
         raw_content = result['choices'][0]['message']['content'].strip()

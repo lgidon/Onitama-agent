@@ -11,9 +11,9 @@ from onitama_game import OnitamaGame
 from onitama_agent import get_local_agent_move
 from constants import CARD_DATABASE
 import logging
-from utility import setup_logger
+from utility import setup_logger, config
 
-executor = ThreadPoolExecutor(max_workers=1)
+executor = ThreadPoolExecutor(max_workers=config["system"]["max_worker_threads"])
 
 STYLE_RED = "bold red"
 STYLE_BLUE = "bold blue"
@@ -160,7 +160,7 @@ class OnitamaTUI(App):
                 with Vertical(id="opponent-cards-pane", classes="card-column"):
                     yield Static(id="opponent-cards-widget")
             with Vertical(id="game-log"):
-                yield RichLog(max_lines=200, highlight=True, id="log-view", markup=True)
+                yield RichLog(max_lines=config["logging"]["tui_max_lines"], highlight=True, id="log-view", markup=True)
                 
         yield Footer()
 
@@ -173,7 +173,7 @@ class OnitamaTUI(App):
         """Translates the backend matrix into a beautifully styled TUI display string."""
         board_str = []
         board_str.append("[bold gray]      0   1   2   3   4[/]")
-        board_str.append("    +----+----+----+----+---+")
+        board_str.append("    +----+----+----+----+----+")
         for r_idx, row in enumerate(self.game.board):
             row_cells = []
             for col_idx, piece in enumerate(row):

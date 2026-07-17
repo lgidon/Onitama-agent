@@ -314,18 +314,18 @@ class OnitamaTUI(App):
                 # Verify bounds
                 if 0 <= move_id < len(legal_moves):
                     actual_move = legal_moves[move_id]
-                    self.game.make_move("red", actual_move)
+                    self.game.make_move(actual_move)
                     
                     reasoning = chosen_response.get("reasoning", "No explanation provided.")
                     self.log_message(f"🤖 [red]AI Move Chosen[/]: ID {move_id} ({actual_move['piece']} -> {actual_move['to']})")
                     self.log_message(f"💡 [italic gray]Reasoning: {reasoning}[/]")
                 else:
                     self.log_message(f"❌ [bold red]LLM returned out-of-bounds Move ID:[/] {move_id}")
-                    self.game.make_move("red", legal_moves[0])
+                    self.game.make_move(legal_moves[0])
             else:
                 self.log_message("❌ [bold red]Bad LLM payload formulation.[/]")
                 self.log_message(f"📄 [dim gray]Payload received was:[/] {chosen_response}")
-                self.game.make_move("red", legal_moves[0])
+                self.game.make_move(legal_moves[0])
                 
         except Exception as e:
             self.log_message(f"❌ Core execution exception hit: [bold red]{str(e)}[/]")

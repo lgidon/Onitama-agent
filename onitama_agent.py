@@ -2,7 +2,7 @@ import json
 import requests
 
 # Point this to the port your Go TUI / llamafile is listening on
-LOCAL_API_URL = "http://127.0.0.1:8080"
+LOCAL_API_URL = "http://127.0.0.1:8080/v1/chat/completions"
 
 def get_local_agent_move(board_text: str, legal_moves: list) -> dict:
     """

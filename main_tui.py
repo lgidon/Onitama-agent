@@ -4,35 +4,31 @@ from concurrent.futures import ThreadPoolExecutor
 
 from textual.app import App, ComposeResult
 from textual.containers import Container, Horizontal, Vertical
-from textual.widgets import Header, Footer, Static, RichLog, Button
+from textual.widgets import Header, Footer, Static, RichLog, Button, Input
 
 # Import your existing modules
 from onitama_game import OnitamaGame
 from onitama_agent import get_local_agent_move
 from constants import CARD_DATABASE
 
-# We use an executor to run synchronous requests (like HTTP calls to LLMs) 
-# in the background without blocking the main TUI thread.
 executor = ThreadPoolExecutor(max_workers=1)
 
-# Text-based color styling configurations for the widgets
 STYLE_RED = "bold red"
 STYLE_BLUE = "bold blue"
 STYLE_YELLOW = "bold yellow"
 STYLE_MUTED = "dim gray"
 
 class OnitamaTUI(App):
-    """A beautiful, interactive, cross-platform TUI for Onitama."""
+    """An advanced interactive cross-platform TUI for Onitama."""
     
     TITLE = "Onitama: Tactical Grid Arena"
     SUB_TITLE = "Local LLM Integration Edition"
     
-    # CSS Grid layout styling defined directly inside Python
     CSS = """
     Screen {
         layout: grid;
         grid-size: 2 1;
-        grid-columns: 32 1fr;
+        grid-columns: 36 1fr;
         background: #111;
     }
 
@@ -42,6 +38,19 @@ class OnitamaTUI(App):
         border-right: tall gray;
         background: #181818;
         padding: 1;
+        layout: vertical;
+    }
+
+    #game-board-widget {
+        height: 14; /* Fixed height to perfectly fit the board matrix */
+        margin-bottom: 1;
+    }
+
+    #human-controls-section {
+        background: #141414;
+        border: round blue;
+        padding: 1;
+        height: 1fr; /* Takes up the remaining bottom half of the left pane */
     }
 
     #right-pane {
@@ -49,37 +58,30 @@ class OnitamaTUI(App):
         height: 100%;
         padding: 1;
         layout: grid;
-        grid-size: 1 3;
-        grid-rows: 2fr 1fr 1fr;
+        grid-size: 1 2;
+        grid-rows: 1fr 15; /* Top section flexes, log box is fixed at bottom */
     }
 
     #card-section {
         background: #1e1e1e;
-        border: round $primary;
+        border: round green;
         padding: 1;
-        margin-bottom: 1;
-    }
-
-    #move-panel {
-        background: #222;
-        border: double yellow;
-        padding: 1;
-        margin-bottom: 1;
+        overflow-y: scroll; /* Allows scrolling through all 5 cards comfortably */
     }
 
     #game-log {
         background: #0d0d0d;
         border: solid gray;
         padding: 0 1;
+        margin-top: 1;
     }
 
-    Button {
-        width: 100%;
+    Input {
         margin-top: 1;
+        border: round yellow;
     }
     """
 
-    # Binds hotkeys for easy interactions
     BINDINGS = [
         ("q", "quit", "Quit Game"),
         ("r", "restart", "Restart Game"),
@@ -89,37 +91,37 @@ class OnitamaTUI(App):
         """Called when the TUI app starts up."""
         self.game = OnitamaGame()
         self.log_message("Welcome to [bold yellow]Onitama[/]!")
-        self.log_message(f"Active cards: [red]{self.game.red_cards}[/] vs [blue]{self.game.blue_cards}[/]")
         self.log_message(f"Starting player is: [yellow]{self.game.turn.upper()}[/] (determined by {self.game.table_card})")
         
         self.update_ui()
         
-        # If the local LLM is assigned Red and starts first, kick off its turn!
         if self.game.turn == "red":
             self.run_worker(self.trigger_ai_turn())
 
     def compose(self) -> ComposeResult:
-        """Composes the visual widgets into their designated structural lanes."""
+        """Composes the visual layout panels."""
         yield Header()
         
-        # Left Panel: Dedicated exclusively to the Game Board
-        with Container(id="left-pane"):
+        # Left Pane: Board on top half, Human controls on bottom half
+        with Vertical(id="left-pane"):
             yield Static(id="game-board-widget")
+            with Vertical(id="human-controls-section"):
+                yield Static("[bold blue]=== YOUR VALID MOVES ===[/]", id="moves-header")
+                yield Static(id="moves-list-widget")
+                yield Input(placeholder="Type Move ID and press Enter...", id="move-input")
+                yield Button("Trigger AI Agent Turn", id="ai-trigger-btn", variant="primary")
             
-        # Right Panel: Splits cards, interactive move prompts, and execution history
+        # Right Pane: Detailed active game deck display + live system logging logs
         with Container(id="right-pane"):
             with Vertical(id="card-section"):
                 yield Static(id="cards-widget")
-            with Vertical(id="move-panel"):
-                yield Static(id="moves-list-widget")
-                yield Button("Pass Turn to AI", id="ai-trigger-btn", variant="primary")
             with Vertical(id="game-log"):
                 yield RichLog(max_lines=200, highlight=True, id="log-view")
                 
         yield Footer()
 
     def log_message(self, text: str) -> None:
-        """Writes clean rich-text messages into the scrolling log widget."""
+        """Writes structural rich-text logs to the dashboard view."""
         log_view = self.query_one("#log-view", RichLog)
         log_view.write(text)
 
@@ -132,7 +134,6 @@ class OnitamaTUI(App):
             row_cells = []
             for col_idx, piece in enumerate(row):
                 if piece == "." or piece == " .":
-                    # Display the temple arches uniquely
                     if (r_idx, col_idx) in [(0, 2), (4, 2)]:
                         row_cells.append("[bold yellow]Ω[/]")
                     else:
@@ -147,19 +148,21 @@ class OnitamaTUI(App):
             middle_section = " | ".join(row_cells)
             board_str.append(f"  {r_idx} | {middle_section} |")
             board_str.append("    +---+---+---+---+---+")
+        
+        current_turn_color = STYLE_BLUE if self.game.turn == 'blue' else STYLE_RED
+        board_str.append(f"\n TURN: [{current_turn_color}]{self.game.turn.upper()}[/]")
         return "\n".join(board_str)
 
     def get_styled_cards(self) -> str:
-        """Renders layout grids showing card movement abilities."""
+        """Renders layout grids showing card movement abilities for all 5 cards."""
         lines = []
-        lines.append("[bold yellow]=== ACTIVE GAME DECK ===[/]\n")
+        lines.append("[bold green]=== ACTIVE GAME DECK ===[/]\n")
         
         def render_card_row(card_name, owner_label):
             card_data = CARD_DATABASE.get(card_name)
             offsets = card_data["offsets"] if card_data else []
             desc = card_data["description"] if card_data else "No description available."
             
-            # Formulate 5x5 subgrid representation
             grid = [["·" for _ in range(5)] for _ in range(5)]
             grid[2][2] = "[yellow]O[/]"
             for r_offset, c_offset in offsets:
@@ -167,66 +170,78 @@ class OnitamaTUI(App):
                 if 0 <= tr < 5 and 0 <= tc < 5:
                     grid[tr][tc] = "[green]X[/]"
             
-            # Stringify subgrid
             grid_lines = [" ".join(row) for row in grid]
             
-            # Append card info to output
             lines.append(f"[{STYLE_YELLOW}]{card_name.upper()}[/] ({owner_label})")
             lines.append(f"[italic gray]'{desc}'[/]")
             for g_line in grid_lines:
                 lines.append(f"  {g_line}")
             lines.append("")
 
-        render_card_row(self.game.table_card, "ON TABLE")
-        render_card_row(self.game.red_cards[0], "RED 1")
-        render_card_row(self.game.red_cards[1], "RED 2")
-        render_card_row(self.game.blue_cards[0], "BLUE 1")
-        render_card_row(self.game.blue_cards[1], "BLUE 2")
+        render_card_row(self.game.table_card, "ON TABLE - EXCHANGE POOL")
+        render_card_row(self.game.red_cards[0], "RED CARD 1")
+        render_card_row(self.game.red_cards[1], "RED CARD 2")
+        render_card_row(self.game.blue_cards[0], "BLUE CARD 1")
+        render_card_row(self.game.blue_cards[1], "BLUE CARD 2")
         
         return "\n".join(lines)
 
     def update_ui(self) -> None:
-        """Pushes current game data to the static GUI panels."""
+        """Pushes current state data to screens and changes control access properties."""
         self.query_one("#game-board-widget", Static).update(self.get_styled_board())
         self.query_one("#cards-widget", Static).update(self.get_styled_cards())
         
-        # Display current interactive control status
         moves_widget = self.query_one("#moves-list-widget", Static)
         btn = self.query_one("#ai-trigger-btn", Button)
+        input_box = self.query_one("#move-input", Input)
         
         if self.game.winner:
             moves_widget.update(f"[bold green]🏆 GAME OVER! Winner: {self.game.winner.upper()}![/]")
             btn.visible = False
+            input_box.visible = False
             return
 
         if self.game.turn == "blue":
-            moves_widget.update("[bold blue]🔵 Your Turn! (Select your moves in standard console / GUI controls)[/]")
-            btn.label = "Calculate Player Move"
-            btn.disabled = False
+            # Human turn processing
+            self.current_legal_moves = self.game.get_legal_moves("blue")
+            
+            if not self.current_legal_moves:
+                moves_widget.update("[bold red]No valid moves! Pass turn.[/]")
+                input_box.disabled = True
+            else:
+                formatted_moves = []
+                for idx, m in enumerate(self.current_legal_moves):
+                    formatted_moves.append(f"ID [bold cyan]{idx}[/]: {m['piece']} ({m['from']}) -> {m['to']} via [yellow]{m['card']}[/]")
+                
+                moves_widget.update("\n".join(formatted_moves))
+                input_box.disabled = False
+                input_box.placeholder = f"Enter ID (0-{len(self.current_legal_moves)-1})..."
+            
+            btn.visible = False  # Hide the AI trigger button while it's the human's turn
+            input_box.visible = True
         else:
-            moves_widget.update("[bold red]🔴 AI is thinking or waiting...[/]")
-            btn.label = "Trigger AI Agent Turn"
-            btn.disabled = False
+            # AI turn processing
+            moves_widget.update("[bold red]AI agent turn context actively selected.[/]\nClick the button below to allow the local LLM to execute.")
+            btn.visible = True
+            input_box.visible = False
 
     async def trigger_ai_turn(self) -> None:
-        """Asynchronously triggers the LLM Agent's move choice in the background."""
+        """Triggers the local LLM Agent's calculations in a separate thread."""
         btn = self.query_one("#ai-trigger-btn", Button)
         btn.disabled = True
         
-        self.log_message("🤖 [red]AI Agent[/] is thinking (fetching moves via background thread)...")
+        self.log_message("🤖 [red]AI Agent[/] is reasoning (fetching choices over local API endpoint)...")
         
-        # Get board state data
         board_text = self.game.get_text_representation()
-        legal_moves = self.game.get_legal_moves("red") # Adjust parameters to match your engine signature
+        legal_moves = self.game.get_legal_moves("red")
         active_cards = self.game.blue_cards + self.game.red_cards + [self.game.table_card]
         
         if not legal_moves:
-            self.log_message("⚠️ No legal moves for Red! Skipping.")
+            self.log_message("⚠️ No legal moves for Red! Switching turns.")
             self.game.turn = "blue"
             self.update_ui()
             return
 
-        # Run the API HTTP request in an asynchronous threadpool so the TUI stays 100% responsive
         loop = asyncio.get_running_loop()
         try:
             chosen_response = await loop.run_in_executor(
@@ -241,37 +256,58 @@ class OnitamaTUI(App):
                 move_id = chosen_response["move_id"]
                 reasoning = chosen_response.get("reasoning", "No explanation provided.")
                 
-                # Fetch actual move payload
                 actual_move = legal_moves[move_id]
-                
-                # Apply move inside your game engine
-                self.game.make_move("red", actual_move)
+                self.game.make_move(actual_move)
                 
                 self.log_message(f"🤖 [red]AI Move Chosen[/]: ID {move_id} ({actual_move['piece']} -> {actual_move['to']})")
                 self.log_message(f"💡 [italic gray]Reasoning: {reasoning}[/]")
             else:
-                self.log_message("❌ Failed to parse LLM response payload. Executing fallback default move.")
-                # Fallback to first available move if LLM JSON format fails
-                self.game.make_move("red", legal_moves[0])
+                self.log_message("❌ Bad LLM payload formulation. Running safety fallback move.")
+                self.game.make_move(legal_moves[0])
                 
         except Exception as e:
-            self.log_message(f"❌ Error during agent execution: [bold red]{str(e)}[/]")
+            self.log_message(f"❌ Core execution exception hit: [bold red]{str(e)}[/]")
             
         self.update_ui()
 
+    async def on_input_submitted(self, event: Input.Submitted) -> None:
+        """Fires automatically when the user hits Enter inside the move text input."""
+        if self.game.turn != "blue" or self.game.winner:
+            return
+
+        user_input = event.value.strip()
+        try:
+            move_id = int(user_input)
+            if 0 <= move_id < len(self.current_legal_moves):
+                chosen_move = self.current_legal_moves[move_id]
+                
+                # Execute human selection
+                self.game.make_move("blue", chosen_move)
+                self.log_message(f"🔵 [blue]Player Move Executed[/]: {chosen_move['piece']} to {chosen_move['to']} using {chosen_move['card']}")
+                
+                # Reset field
+                input_box = self.query_one("#move-input", Input)
+                input_box.value = ""
+                
+                self.update_ui()
+                
+                # Instantly cue up the AI's turn background execution loop
+                if not self.game.winner and self.game.turn == "red":
+                    self.run_worker(self.trigger_ai_turn())
+            else:
+                self.log_message("[bold red]Error:[/] Invalid ID range choice.")
+        except ValueError:
+            self.log_message("[bold red]Error:[/] Please enter a numerical move ID.")
+
     async def on_button_pressed(self, event: Button.Pressed) -> None:
-        """Handles screen button clicks."""
+        """Handles manual screen button executions."""
         if self.game.turn == "red" and not self.game.winner:
-            # Runs the asynchronous generator task safely in background
             self.run_worker(self.trigger_ai_turn())
-        elif self.game.turn == "blue" and not self.game.winner:
-            self.log_message("🔵 Human Turn trigger called. Enter terminal control commands or mock steps.")
-            # Map human input actions here as desired!
 
     def action_restart(self) -> None:
-        """Resets the board state."""
+        """Resets the core game cycle state engine configurations."""
         self.game = OnitamaGame()
-        self.log_message("[yellow]🔄 Game reset and restarted![/]")
+        self.log_message("[yellow]🔄 Match structure re-initialized![/]")
         self.update_ui()
 
 if __name__ == "__main__":

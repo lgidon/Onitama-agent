@@ -1,21 +1,5 @@
-
-
-# Constants
-
-# Red team starts on row 0
-# Blue team starts on row 4
-RED_THRONE = (0,2)
-BLUE_THRONE = (4,2)
-EMPTY = ' .'
-
-# Test cards, will be updated
-CARDS = {
-    "A" : [(0,1),(1,0),(0,-1),(-1,0)],
-    "B" : [(1,1),(-1,-1),(1,-1),(-1,1)],
-    "C" : [(0,1),(1,0),(1,1)],
-    "D" : [(0,2),(0,-2),(1,0)],
-    "E" : [(2,0),(-1,0)]
-}
+from constants import CARD_DATABASE, RED_THRONE, BLUE_THRONE, EMPTY
+import random
 
 class OnitamaGame:
     def __init__(self):
@@ -23,8 +7,10 @@ class OnitamaGame:
         Piece representation: 
         'RM' = Red Master, 'RS' = Red Student
         'BM' = Blue Master, 'BS' = Blue Student
-        '.' = Empty Space
+        ' .' = Empty Space
         '''
+
+        # 1. Set up the initial board state with pieces in their starting positions
         self.board = [
             ['RS', 'RS', 'RM', 'RS', 'RS'],
             [EMPTY,  EMPTY,  EMPTY,  EMPTY,  EMPTY],
@@ -33,23 +19,40 @@ class OnitamaGame:
             ['BS', 'BS', 'BM', 'BS', 'BS']
         ]
 
-        self.turn = 'blue'
+        # 2. Select 5 random cards from the database
+        all_card_names = list(CARD_DATABASE.keys())
+        chosen_cards = random.sample(all_card_names, 5)
 
-        self.blue_cards = ["A", "B"]
-        self.red_cards = ["C", "D"]
-        self.table_card = "E"
+
+        # 3. Assign 2 cards to each player, and 1 to the table
+        self.blue_cards = [chosen_cards[0], chosen_cards[1]]
+        self.red_cards = [chosen_cards[2], chosen_cards[3]]
+        self.table_card = chosen_cards[4]  # The 5th card in the middle
+
+        # 4. Starting player is determined by the color stamp of the table card
+        self.turn = CARD_DATABASE[self.table_card]["color"]
+
+        # Dynamic intro message to verify the setup works
+        print("==============================")
+        print("       GAME INITIALIZED       ")
+        print("==============================")
+        print(f"Blue Cards: {self.blue_cards}")
+        print(f"Red Cards:  {self.red_cards}")
+        print(f"Table Card: {self.table_card} (Starts: {self.turn.upper()})")
+        print("==============================\n")
 
         self.winner = None
 
     def display_board(self):
         """Prints a human-readable text-based snapshot of the board state."""
-        print("    0  1  2  3  4  (cols)")
+        print("    0   1   2   3   4 ")
         print("  " + "---" * 7)
         for r_id, row in enumerate(self.board):
             row_str = str(r_id) + ' |'
             for cell in row:
                 row_str += cell + " |"
             print(row_str)
+        print("  " + "---" * 7)
         print(f"Blue Hand: {self.blue_cards} | Red Hand: {self.red_cards}")
         print(f"Side Card (Neutral): {self.table_card} | Turn: {self.turn.upper()}\n")
 
@@ -70,7 +73,7 @@ class OnitamaGame:
                 piece = self.board[r][c]
                 if piece.startswith(prefix):
                     for card in hand:
-                        offsets = CARDS[card]
+                        offsets = CARD_DATABASE[card]["offsets"]
                         for dr, dc in offsets:
                             target_r = r + (direction * dr)
                             target_c = c + (direction * dc)

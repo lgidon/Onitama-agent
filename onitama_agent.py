@@ -1,10 +1,11 @@
 import json
 import requests
+from constants import CARD_DATABASE
 
 # Point this to the port your Go TUI / llamafile is listening on
 LOCAL_API_URL = "http://127.0.0.1:8080/v1/chat/completions"
 
-def get_local_agent_move(board_text: str, legal_moves: list) -> dict:
+def get_local_agent_move(board_text: str, legal_moves: list, cards_in_play: list) -> dict:
     """
     Sends the board state and legal moves to the local Qwen model
     and parses its decision.
@@ -21,22 +22,33 @@ def get_local_agent_move(board_text: str, legal_moves: list) -> dict:
             f"to {move['to']} using the {move['card']} card.\n"
         )
 
+    card_rules = get_card_cheat_sheet(cards_in_play)
+
     # 2. Define the System Prompt optimized for a local 3B model
-    system_prompt = """You are an elite Onitama grandmaster.
-Analyze the current board state and choose the absolute best move from the list of legal moves.
+    system_prompt = """You are a Grandmaster AI playing the board game Onitama. You are playing as the RED player.
+Your goal is to win using one of the two standard Win Conditions:
+1. **Way of the Stone**: Capture the opponent's Master piece ('RM' if you are Blue, 'BM' if you are Red).
+2. **Way of the Stream**: Move your own Master piece to the opponent's starting temple arch (col 2 of their home row).
 
-You MUST respond strictly with a single JSON block containing two keys:
+### Tactical Heuristics to follow:
+- **Priority 1 (Instawin):** If any legal move immediately captures the opponent's Master or lands your Master on their temple arch, you MUST choose it.
+- **Priority 2 (Self-Preservation):** Avoid moves that leave your Master open to immediate capture on the opponent's next turn.
+- **Priority 3 (Card Denial):** Remember that the card you use will be given to the opponent in 1 turn. Avoid giving them powerful cards (like Tiger or Dragon) if they are in a position to use them maliciously.
+- **Priority 4 (Positioning):** Protect your home temple arch from oncoming enemy Masters.
+
+You will receive the current board state and a list of validated legal moves.
+Analyze the threats, choose the best move, and respond ONLY in this JSON format:
 {
-  "reasoning": "A concise, 1-sentence strategic explanation of your tactical choice.",
-  "move_id": <the integer ID of your chosen move>
+  "reasoning": "A concise, 1-sentence tactical justification explaining how this move blocks a threat, sets up a win, or secures positional advantage.",
+  "move_id": <int>
 }
-
-Do not include any conversational filler, intro, or markdown fences outside the JSON.
 """
 
     # 3. Assemble the user prompt
     user_prompt = f"""Current Onitama Board State:
 {board_text}
+
+{card_rules}
 
 Here are your legally valid moves for this turn:
 {formatted_moves}
@@ -90,3 +102,18 @@ Analyze the options and select the best 'move_id'. Respond ONLY with the raw JSO
         print(f"⚠️ Failed to parse LLM response. Raw output was:\n{raw_content}")
         print("Falling back to first legal move.")
         return legal_moves[0]
+
+def get_card_cheat_sheet(cards_in_play: list) -> str:
+    """
+    Generates a clean text cheat sheet explaining only the cards currently on the table.
+    """
+    sheet = ["### Movement Dictionary for Active Cards:"]
+    for card in cards_in_play:
+        card_data = CARD_DATABASE.get(card)
+        if card_data:
+            desc = card_data.get("description", "Standard movement card.")
+            sheet.append(f"- {card}: {desc}")
+        else:
+            sheet.append(f"- {card}: Standard movement card.")
+            
+    return "\n".join(sheet)

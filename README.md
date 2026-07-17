@@ -5,7 +5,7 @@
 *Features, UI components, and prompt structures are under active development and subject to change.*
 
 An elegant, terminal-based implementation of the abstract strategy board game Onitama, featuring both a classic Command Line Interface (CLI) and an asynchronous Terminal User Interface (TUI). The game is powered by a **local** AI agent using a local LLM (such as Qwen 2.5) to analyze board positions, select moves, and explain its strategic reasoning in real time.
-This project is 
+
 ## 🚀 Features
 
 * Dual Interface Modes: Play in a lightweight, sequential CLI loop or a rich, dynamic dashboard TUI built with the `textual` framework.

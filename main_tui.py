@@ -292,38 +292,40 @@ class OnitamaTUI(App):
 
         loop = asyncio.get_running_loop()
         try:
+            # Fetch the parsed response dictionary straight from your agent module
             chosen_response = await loop.run_in_executor(
                 executor, 
                 get_local_agent_move, 
                 board_text, 
                 legal_moves, 
-                active_cards,
-                True  # Verbose mode for debugging
+                active_cards
             )
             
-            # 2. Check if we received a valid dictionary with the required key
+            # Since the logger proved it returns a clean dictionary structure:
             if isinstance(chosen_response, dict) and "move_id" in chosen_response:
-                move_id = chosen_response["move_id"]
-                reasoning = chosen_response.get("reasoning", "No explanation provided.")
+                raw_id = chosen_response["move_id"]
                 
-                # Double-check that the returned index is actually a valid legal move
+                # Check for that weird edge case exception where the LLM returns a list instead of an integer
+                if isinstance(raw_id, list) and len(raw_id) > 0:
+                    move_id = int(raw_id[0].get("id", 0)) # Grab the first item's ID safely
+                else:
+                    move_id = int(raw_id)
+                
+                # Verify bounds
                 if 0 <= move_id < len(legal_moves):
                     actual_move = legal_moves[move_id]
-                    self.game.make_move(actual_move)
+                    self.game.make_move("red", actual_move)
                     
+                    reasoning = chosen_response.get("reasoning", "No explanation provided.")
                     self.log_message(f"🤖 [red]AI Move Chosen[/]: ID {move_id} ({actual_move['piece']} -> {actual_move['to']})")
                     self.log_message(f"💡 [italic gray]Reasoning: {reasoning}[/]")
                 else:
-                    self.log_message(f"❌ [bold red]LLM returned out-of-bounds Move ID:[/] {move_id} (Available: 0-{len(legal_moves)-1})")
-                    self.log_message(f"📄 [dim gray]Raw Payload was:[/] {chosen_response}")
-                    self.log_message("⚠️ Running safety fallback move.")
-                    self.game.make_move(legal_moves[0])
+                    self.log_message(f"❌ [bold red]LLM returned out-of-bounds Move ID:[/] {move_id}")
+                    self.game.make_move("red", legal_moves[0])
             else:
-                # 3. Log the exact bad payload structure so you can inspect it
                 self.log_message("❌ [bold red]Bad LLM payload formulation.[/]")
-                self.log_message(f"📄 [dim gray]Raw received payload was:[/] {repr(chosen_response)}")
-                self.log_message("⚠️ Running safety fallback move.")
-                self.game.make_move(legal_moves[0])
+                self.log_message(f"📄 [dim gray]Payload received was:[/] {chosen_response}")
+                self.game.make_move("red", legal_moves[0])
                 
         except Exception as e:
             self.log_message(f"❌ Core execution exception hit: [bold red]{str(e)}[/]")

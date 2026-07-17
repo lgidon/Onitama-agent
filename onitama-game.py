@@ -1,0 +1,136 @@
+
+
+# Constants
+
+# Red team starts on row 0
+# Blue team starts on row 4
+RED_THRONE = (0,2)
+BLUE_THRONE = (4,2)
+EMPTY = '. '
+
+# Test cards, will be updated
+CARDS = {
+    "A" : [(0,1),(1,0),(0,-1),(-1,0)],
+    "B" : [(1,1),(-1,-1),(1,-1),(-1,1)],
+    "C" : [(0,1),(1,0),(1,1)],
+    "D" : [(0,2),(0,-2),(1,0)],
+    "E" : [(2,0),(-1,0)]
+}
+
+class OnitamaGame:
+    def __init__(self):
+        '''
+        Piece representation: 
+        'RM' = Red Master, 'RS' = Red Student
+        'BM' = Blue Master, 'BS' = Blue Student
+        '.' = Empty Space
+        '''
+        self.board = [
+            ['RS', 'RS', 'RM', 'RS', 'RS'],
+            ['. ',  '. ',  '. ',  '. ',  '. '],
+            ['. ',  '. ',  '. ',  '. ',  '. '],
+            ['. ',  '. ',  '. ',  '. ',  '. '],
+            ['BS', 'BS', 'BM', 'BS', 'BS']
+        ]
+
+        self.turn = 'blue'
+
+        self.blue_cards = ["A", "B"]
+        self.red_cards = ["C", "D"]
+        self.table_card = "E"
+
+        self.winner = None
+
+    def display_board(self):
+        """Prints a human-readable text-based snapshot of the board state."""
+        print("    0  1  2  3  4  (cols)")
+        print("  " + "---" * 7)
+        for r_id, row in enumerate(self.board):
+            row_str = str(r_id) + ' |'
+            for cell in row:
+                row_str += cell + " |"
+            print(row_str)
+        print(f"Blue Hand: {self.blue_cards} | Red Hand: {self.red_cards}")
+        print(f"Side Card (Neutral): {self.table_card} | Turn: {self.turn.upper()}\n")
+
+    def get_legal_moves(self, player):
+        """
+        Calculates all legal moves for 'blue' or 'red'.
+        Returns a list of dicts representing valid moves.
+        """
+        legal_moves = []
+        hand = self.blue_cards if player == 'blue' else self.red_cards
+        # Define who we are looking for
+        prefix = 'B' if player == 'blue' else 'R'
+        # Multiplier to invert movement offsets for Red (since they face down)
+        direction = -1 if player == 'blue' else 1
+
+        for r in range(5):
+            for c in range(5):
+                piece = self.board[r][c]
+                if piece.startswith(prefix):
+                    for card in hand:
+                        offsets = CARDS[card]
+                        for dr, dc in offsets:
+                            target_r = r + (direction * dr)
+                            target_c = c + (direction * dc)
+
+                            # Check boundaries
+                            if 0 <= target_r <= 4 and 0 <= target_c <= 4:
+                                target_piece = self.board[target_r][target_c]
+                                if not target_piece.startswith(prefix):
+                                    legal_moves.append({
+                                        "card" : card,
+                                        "from" : (r, c),
+                                        "to" : (target_r, target_c),
+                                        "piece" :   piece
+                                    }
+                                    )
+        return legal_moves
+    
+    def make_move(self, move):
+        """
+        Executes a valid move on the board state, shifts the card cycle,
+        checks for win conditions, and swaps active turns.
+        """
+        r_from, c_from = move["from"]
+        r_to, c_to = move["to"]
+        card_used = move["card"]
+        piece = move["piece"]
+        target_piece = self.board[r_to][c_to]
+
+        self.board[r_from][c_from] = EMPTY
+        self.board[r_to][c_to] = piece
+
+        if target_piece == "BM":
+            self.winner = 'red'
+        elif target_piece == "RM":
+            self.winner = 'blue'
+        
+        if piece == "RM" and move["to"] == BLUE_THRONE:
+            self.winner = 'red'
+        elif piece == "BM" and move["to"] == RED_THRONE:
+            self.winner = 'blue'
+
+        if self.turn == 'blue':
+            self.blue_cards.remove(card_used)
+            self.blue_cards.append(self.table_card)
+            self.turn = 'red'
+        else:
+            self.red_cards.remove(card_used)
+            self.red_cards.append(self.table_card)
+            self.turn = 'blue'
+        self.table_card = card_used
+
+if __name__ == "__main__":
+    game = OnitamaGame()
+    game.display_board()
+    moves = game.get_legal_moves('blue')
+
+    print(f"Moves for blue: {moves} ")
+
+    print("Make move: 1")
+    game.make_move(moves[0])
+
+    print("Move made")
+    game.display_board()

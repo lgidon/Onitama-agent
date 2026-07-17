@@ -1,4 +1,4 @@
-from constants import CARD_DATABASE, RED_THRONE, BLUE_THRONE, EMPTY
+from constants import CARD_DATABASE, RED_THRONE, BLUE_THRONE, EMPTY, COLOR_RED_BOLD, COLOR_BLUE_BOLD, COLOR_RESET, COLOR_MUTED
 import random
 
 class OnitamaGame:
@@ -50,7 +50,8 @@ class OnitamaGame:
         for r_id, row in enumerate(self.board):
             row_str = str(r_id) + ' |'
             for cell in row:
-                row_str += cell + " |"
+                colored_cell = self.get_colored_piece(cell)
+                row_str += colored_cell + " |"
             print(row_str)
         print("  " + "---" * 7)
         print(f"Blue Hand: {self.blue_cards} | Red Hand: {self.red_cards}")
@@ -142,6 +143,49 @@ class OnitamaGame:
         lines.append(f"Side Card (Neutral): {self.table_card}")
         lines.append(f"Current Active Turn: {self.turn.upper()}")
         
+        return "\n".join(lines)
+
+    def get_colored_piece(self,piece: str) -> str:
+        """Wraps the pieces in color tags depending on their team."""
+        if not piece or piece == "." or piece == " .":
+            return f"{COLOR_MUTED}{EMPTY}{COLOR_RESET}"
+            
+        if piece.startswith("R"):  # Red Pieces: RS, RM
+            return f"{COLOR_RED_BOLD}{piece}{COLOR_RESET}"
+        elif piece.startswith("B"):  # Blue Pieces: BS, BM
+            return f"{COLOR_BLUE_BOLD}{piece}{COLOR_RESET}"
+            
+        return piece
+
+    def render_card_grid_visual(card_name: str) -> str:
+        """
+        Generates a 5x5 visual ASCII matrix showing where a piece can move.
+        'X' represents target squares, 'O' is the starting position in the center.
+        """
+        card_data = CARD_DATABASE.get(card_name)
+        if not card_data:
+            return "Unknown Card"
+
+        offsets = card_data["offsets"]
+        
+        # Initialize a 5x5 empty grid
+        grid = [["·" for _ in range(5)] for _ in range(5)]
+        center_r, center_c = 2, 2
+        grid[center_r][center_c] = f"{COLOR_YELLOW}O{COLOR_RESET}"  # The active piece
+
+        # Apply the offsets (offsets are stored from Blue's perspective)
+        for r_offset, c_offset in offsets:
+            target_r = center_r + r_offset
+            target_c = center_c + c_offset
+            if 0 <= target_r < 5 and 0 <= target_c < 5:
+                grid[target_r][target_c] = f"{COLOR_GREEN}X{COLOR_RESET}"
+
+        # Format the grid into a string with spacing
+        lines = []
+        lines.append(f"  --- {card_name.upper()} ---")
+        for row in grid:
+            lines.append("   " + " ".join(row))
+        lines.append("  -----------------")
         return "\n".join(lines)
 
 if __name__ == "__main__":

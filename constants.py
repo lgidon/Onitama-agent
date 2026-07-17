@@ -95,3 +95,11 @@ CARD_DATABASE = {
         "description": "Asymmetric, right-heavy forward steps with a quick left sidestep."
     }
 }
+
+# Color ANSI codes
+COLOR_RESET = "\033[0m"
+COLOR_RED_BOLD = "\033[1;31m"
+COLOR_BLUE_BOLD = "\033[1;34m"
+COLOR_YELLOW = "\033[1;33m"
+COLOR_GREEN = "\033[0;32m"
+COLOR_MUTED = "\033[90m"  # Dark gray for grid boundaries

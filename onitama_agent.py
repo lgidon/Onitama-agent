@@ -1,7 +1,6 @@
 import json
 import requests
 from constants import CARD_DATABASE
-from utility import log_board_state, log_legal_moves, log_move_execution
 import logging
 
 # Point this to the port your Go TUI / llamafile is listening on

@@ -1,5 +1,5 @@
 import json
-from logging import config
+from utility import config
 import requests
 from constants import CARD_DATABASE
 import logging

@@ -5,7 +5,7 @@ from constants import CARD_DATABASE
 # Point this to the port your Go TUI / llamafile is listening on
 LOCAL_API_URL = "http://127.0.0.1:8080/v1/chat/completions"
 
-def get_local_agent_move(board_text: str, legal_moves: list, cards_in_play: list) -> dict:
+def get_local_agent_move(board_text: str, legal_moves: list, cards_in_play: list, verbose: bool = False) -> dict:
     """
     Sends the board state and legal moves to the local Qwen model
     and parses its decision.
@@ -72,7 +72,12 @@ Analyze the options and select the best 'move_id'. Respond ONLY with the raw JSO
         response.raise_for_status()
         result = response.json()
         raw_content = result['choices'][0]['message']['content'].strip()
-        
+
+        if verbose:
+            print("\n--- [VERBOSE] RAW LLM OUTPUT START ---")
+            print(raw_content)
+            print("--- [VERBOSE] RAW LLM OUTPUT END ---\n")
+            
         # Clean potential markdown fences (like ```json ... ```) if the model adds them
         if raw_content.startswith("```"):
             lines = raw_content.split("\n")

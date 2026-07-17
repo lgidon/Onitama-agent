@@ -295,7 +295,8 @@ class OnitamaTUI(App):
                 get_local_agent_move, 
                 board_text, 
                 legal_moves, 
-                active_cards
+                active_cards,
+                True  # Verbose mode for debugging
             )
             
             # 2. Check if we received a valid dictionary with the required key

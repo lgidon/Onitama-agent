@@ -24,7 +24,7 @@ def play_game():
             board_text = game.get_text_representation()
             
             # Call the agent module
-            chosen_move = get_local_agent_move(board_text, legal_moves, game.red_cards+game.blue_cards+[game.table_card])
+            chosen_move = get_local_agent_move(board_text, legal_moves, game.red_cards+game.blue_cards+[game.table_card], True)
             
         game.make_move(chosen_move)
         

@@ -50,7 +50,29 @@ class OnitamaTUI(App):
         background: #141414;
         border: round blue;
         padding: 1;
-        height: 1fr; /* Takes up the remaining bottom half of the left pane */
+        height: 1fr;
+        layout: vertical; /* Keep vertical flow for the outer structure */
+    }
+
+    /* 
+    New scroll container for the moves list. 
+    Takes all available space minus what the input needs.
+    */
+    #moves-list-container {
+        height: 1fr;
+        overflow-y: scroll;
+        margin-bottom: 1;
+    }
+
+    #moves-list-widget {
+        width: 100%;
+        height: auto;
+    }
+
+    /* Keep the interaction field anchored without margin pushes */
+    Input {
+        border: round yellow;
+        height: 3;
     }
 
     #right-pane {
@@ -119,11 +141,16 @@ class OnitamaTUI(App):
             yield Static(id="game-board-widget")
             with Vertical(id="human-controls-section"):
                 yield Static("[bold blue]=== YOUR VALID MOVES ===[/]", id="moves-header")
-                yield Static(id="moves-list-widget")
+                
+                # Scrollable viewport specifically for move overflows
+                with Vertical(id="moves-list-container"):
+                    yield Static(id="moves-list-widget")
+                
+                # Permanently docked actions
                 yield Input(placeholder="Type Move ID and press Enter...", id="move-input")
                 yield Button("Trigger AI Agent Turn", id="ai-trigger-btn", variant="primary")
             
-        # Right Pane: Detailed active game deck display (2 columns) + live system logging logs
+        # Right Pane: Detailed active game deck display (2 columns) + live logs
         with Container(id="right-pane"):
             with Horizontal(id="card-section"):
                 with Vertical(id="your-cards-pane", classes="card-column"):

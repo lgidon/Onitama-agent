@@ -269,7 +269,7 @@ class OnitamaTUI(App):
             btn.visible = False
             input_box.visible = True
         else:
-            moves_widget.update("[bold red]AI agent turn context actively selected.[/]\nClick the button below to allow the local LLM to execute.")
+            moves_widget.update("[bold red]AI agent turn context actively selected.[/]")
             btn.visible = False
             input_box.visible = False
 

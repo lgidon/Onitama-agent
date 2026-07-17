@@ -78,7 +78,7 @@ class OnitamaTUI(App):
     }
 
     #your-cards-pane {
-        border-right: thin gray;
+        border-right: solid gray;
     }
 
     #game-log {

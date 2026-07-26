@@ -1,17 +1,20 @@
 # main_tui.py
+import argparse
 import asyncio
+import logging
 from concurrent.futures import ThreadPoolExecutor
+import traceback
 
 from textual.app import App, ComposeResult
 from textual.containers import Container, Horizontal, Vertical
-from textual.widgets import Header, Footer, Static, RichLog, Button, Input
+from textual.widgets import Button, Footer, Header, Input, RichLog, Static
+
+from constants import CARD_DATABASE, CONTROLLERS, DEFAULT_MODE
+from onitama_agent import get_local_agent_move
 
 # Import your existing modules
 from onitama_game import OnitamaGame
-from onitama_agent import get_local_agent_move
-from constants import CARD_DATABASE
-import logging
-from utility import setup_logger, config
+from utility import config, setup_logger
 
 executor = ThreadPoolExecutor(max_workers=config["system"]["max_worker_threads"])
 
@@ -123,15 +126,62 @@ class OnitamaTUI(App):
         ("r", "restart", "Restart Game"),
     ]
 
+    def __init__(self, mode=DEFAULT_MODE):
+        super().__init__()
+        self.mode = mode
+        self.log_msg(f"Mode = {mode}", level="info")
+        self.controllers = CONTROLLERS[mode]  # e.g. {"red": "ai", "blue": "ai"}
+        self.log_msg(f"Controllers = {self.controllers}", level="info")
+        self.game = OnitamaGame()
+
+    def log_msg(self, message: str, level: str = "info") -> None:
+            """Logs to both the file and the TUI RichLog widget."""
+            # 1. Write to file
+            log_func = getattr(logging, level.lower(), logging.info)
+            log_func(message)
+
+            # 2. Write to TUI widget
+            try:
+                log_widget = self.query_one("#log-view", RichLog)
+                log_widget.write(message)
+            except Exception:
+                pass  # Fallback if widget isn't mounted yet
+
     def on_mount(self) -> None:
         """Called when the TUI app starts up."""
-        self.game = OnitamaGame()
-        self.log_message("Welcome to [bold yellow]Onitama[/]!")
-        self.log_message(f"Starting player is: [yellow]{self.game.turn.upper()}[/] (determined by {self.game.table_card})")
+        # self.game = OnitamaGame()
+        # self.log_message("Welcome to [bold yellow]Onitama[/]!")
+        # self.log_message(f"Starting player is: [yellow]{self.game.turn.upper()}[/] (determined by {self.game.table_card})")
         
         self.update_ui()
         
-        if self.game.turn == "red":
+        # if self.game.turn == "red":
+        #     self.run_worker(self.trigger_ai_turn())
+        self.log_message(f"[bold cyan]Game Mode Loaded:[/] {self.mode.upper()}")
+        # Kick off the first turn loop
+        self.process_turn()
+
+    def process_turn(self) -> None:
+        """Determines if the next action should wait for human UI input or trigger an AI worker."""
+        if self.game.winner:
+            self.log_message(f"[bold green]🎉 Game Over! Winner: {self.game.winner.upper()}[/]")
+            return
+
+        active_player = self.game.turn
+        controller = self.controllers[active_player]
+
+        self.log_msg(f"Active Player: {active_player} ({controller})")
+
+        if controller == "human":
+            self.log_message(f"[yellow]Waiting for {active_player.upper()} (Human) selection...[/]")
+            # Do nothing here! The TUI's UI event handlers (e.g., clicking board/card buttons)
+            # will handle the human's selection and eventually call self.execute_move(move)
+
+        elif controller == "ai":
+            self.log_message(f"[cyan]🤖 {active_player.upper()} (AI) is thinking...[/]")
+            # Trigger non-blocking AI worker task in background
+            # asyncio.create_task(self.run_ai_turn(active_player))
+            # Maybe this instead:
             self.run_worker(self.trigger_ai_turn())
 
     def compose(self) -> ComposeResult:
@@ -225,20 +275,35 @@ class OnitamaTUI(App):
         self.query_one("#game-board-widget", Static).update(self.get_styled_board())
         
         # Column 1: Your Cards (Blue)
-        your_cards_text = [
-            "[bold cyan]=== YOUR CARDS ===[/]\n",
-            self.render_card_grid(self.game.blue_cards[0], "BLUE CARD 1"),
-            self.render_card_grid(self.game.blue_cards[1], "BLUE CARD 2")
+
+        if self.game.turn == "blue":
+            your_cards_text = [
+                "[bold cyan]=== YOUR CARDS ===[/]\n",
+                self.render_card_grid(self.game.blue_cards[0], f"{self.game.turn.upper()} CARD 1"),
+                self.render_card_grid(self.game.blue_cards[1], f"{self.game.turn.upper()} CARD 2")
+            ]
+            opp_cards_text = [
+                "[bold red]=== OPPONENT & TABLE ===[/]\n",
+                self.render_card_grid(self.game.red_cards[0], f"{self.game.turn.upper()} CARD 1"),
+                self.render_card_grid(self.game.red_cards[1], f"{self.game.turn.upper()} CARD 2"),
+                self.render_card_grid(self.game.table_card, "ON TABLE - EXCHANGE POOL")
         ]
+        else:
+            your_cards_text = [
+                "[bold cyan]=== YOUR CARDS ===[/]\n",
+                self.render_card_grid(self.game.red_cards[0], f"{self.game.turn.upper()} CARD 1"),
+                self.render_card_grid(self.game.red_cards[1], f"{self.game.turn.upper()} CARD 2")
+            ]
+            opp_cards_text = [
+                "[bold red]=== OPPONENT & TABLE ===[/]\n",
+                self.render_card_grid(self.game.blue_cards[0], f"{self.game.turn.upper()} CARD 1"),
+                self.render_card_grid(self.game.blue_cards[1], f"{self.game.turn.upper()} CARD 2"),
+                self.render_card_grid(self.game.table_card, "ON TABLE - EXCHANGE POOL")
+            ]
         self.query_one("#your-cards-widget", Static).update("\n".join(your_cards_text))
 
         # Column 2: Opponent Cards (Red) + Table Card
-        opp_cards_text = [
-            "[bold red]=== OPPONENT & TABLE ===[/]\n",
-            self.render_card_grid(self.game.red_cards[0], "RED CARD 1"),
-            self.render_card_grid(self.game.red_cards[1], "RED CARD 2"),
-            self.render_card_grid(self.game.table_card, "ON TABLE - EXCHANGE POOL")
-        ]
+
         self.query_one("#opponent-cards-widget", Static).update("\n".join(opp_cards_text))
         
         moves_widget = self.query_one("#moves-list-widget", Static)
@@ -250,9 +315,10 @@ class OnitamaTUI(App):
             btn.visible = False
             input_box.visible = False
             return
-
-        if self.game.turn == "blue":
-            self.current_legal_moves = self.game.get_legal_moves("blue")
+        
+        self.log_msg(f"Updating UI for {self.game.turn.upper()} turn ({self.controllers[self.game.turn]})")
+        if self.controllers[self.game.turn] == "human":
+            self.current_legal_moves = self.game.get_legal_moves(self.game.turn)
             
             if not self.current_legal_moves:
                 moves_widget.update("[bold red]No valid moves! Pass turn.[/]")
@@ -275,68 +341,77 @@ class OnitamaTUI(App):
 
     async def trigger_ai_turn(self) -> None:
         """Triggers the local LLM Agent's calculations in a separate thread."""
-        btn = self.query_one("#ai-trigger-btn", Button)
-        btn.disabled = True
-        
-        self.log_message("🤖 [red]AI Agent[/] is reasoning (fetching choices over local API endpoint)...")
-        
-        board_text = self.game.get_text_representation()
-        legal_moves = self.game.get_legal_moves("red")
-        active_cards = self.game.blue_cards + self.game.red_cards + [self.game.table_card]
-        
-        if not legal_moves:
-            self.log_message("⚠️ No legal moves for Red! Switching turns.")
-            self.game.turn = "blue"
-            self.update_ui()
-            return
-
-        loop = asyncio.get_running_loop()
         try:
-            # Fetch the parsed response dictionary straight from your agent module
-            ai_response = await loop.run_in_executor(
-                executor, 
-                get_local_agent_move, 
-                board_text, 
-                legal_moves, 
-                active_cards,
-                True  # Verbose mode for debugging
-            )
+            btn = self.query_one("#ai-trigger-btn", Button)
+            btn.disabled = True
             
-            # Since the logger proved it returns a clean dictionary structure:
-            logging.debug(f"🤖 [VERBOSE] Parsed LLM response dictionary: {ai_response}")
-            if isinstance(ai_response, dict) and "move_id" in ai_response:
-                raw_id = ai_response["move_id"]
+            self.log_message("🤖 [red]AI Agent[/] is reasoning (fetching choices over local API endpoint)...")
+            
+            board_text = self.game.get_text_representation()
+            legal_moves = self.game.get_legal_moves(self.game.turn)
+            active_cards = self.game.blue_cards + self.game.red_cards + [self.game.table_card]
+            
+            if not legal_moves:
+                self.log_message("⚠️ No legal moves for " + self.game.turn.upper() + "! Switching turns.")
+                self.game.turn = "blue" if self.game.turn == "red" else "red"
+                self.update_ui()
+                return
 
-                # Check for that weird edge case exception where the LLM returns a list instead of an integer
-                if isinstance(raw_id, list) and len(raw_id) > 0:
-                    move_id = int(raw_id[0].get("id", 0)) # Grab the first item's ID safely
-                else:
-                    move_id = int(raw_id)
+            loop = asyncio.get_running_loop()
+            try:
+                # Fetch the parsed response dictionary straight from your agent module
+                ai_response = await loop.run_in_executor(
+                    executor, 
+                    get_local_agent_move, 
+                    board_text, 
+                    legal_moves, 
+                    active_cards,
+                    self.game.turn,
+                    True  # Verbose mode for debugging
+                )
                 
-                # Verify bounds
-                if 0 <= move_id < len(legal_moves):
-                    actual_move = legal_moves[move_id]
-                    self.game.make_move(actual_move)
+                # Since the logger proved it returns a clean dictionary structure:
+                logging.debug(f"🤖 [VERBOSE] Parsed LLM response dictionary: {ai_response}")
+                if isinstance(ai_response, dict) and "move_id" in ai_response:
+                    raw_id = ai_response["move_id"]
+
+                    # Check for that weird edge case exception where the LLM returns a list instead of an integer
+                    if isinstance(raw_id, list) and len(raw_id) > 0:
+                        move_id = int(raw_id[0].get("id", 0)) # Grab the first item's ID safely
+                    else:
+                        move_id = int(raw_id)
                     
-                    reasoning = ai_response.get("reasoning", "No explanation provided.")
-                    self.log_message(f"🤖 [red]AI Move Chosen[/]: ID {move_id} ({actual_move['piece']} -> {actual_move['to']})")
-                    self.log_message(f"💡 [italic gray]Reasoning: {reasoning}[/]")
+                    # Verify bounds
+                    if 0 <= move_id < len(legal_moves):
+                        actual_move = legal_moves[move_id]
+                        self.game.make_move(actual_move)
+                        
+                        reasoning = ai_response.get("reasoning", "No explanation provided.")
+                        self.log_message(f"🤖 [red]AI Move Chosen[/]: ID {move_id} ({actual_move['piece']} -> {actual_move['to']})")
+                        self.log_message(f"💡 [italic gray]Reasoning: {reasoning}[/]")
+                    else:
+                        self.log_message(f"❌ [bold red]LLM returned out-of-bounds Move ID:[/] {move_id}")
+                        self.game.make_move(legal_moves[0])
                 else:
-                    self.log_message(f"❌ [bold red]LLM returned out-of-bounds Move ID:[/] {move_id}")
+                    self.log_message("❌ [bold red]Bad LLM payload formulation.[/]")
+                    self.log_message(f"📄 [dim gray]Payload received was:[/] {chosen_response}")
                     self.game.make_move(legal_moves[0])
-            else:
-                self.log_message("❌ [bold red]Bad LLM payload formulation.[/]")
-                self.log_message(f"📄 [dim gray]Payload received was:[/] {chosen_response}")
-                self.game.make_move(legal_moves[0])
-                
-        except Exception as e:
-            self.log_message(f"❌ Core execution exception hit: [bold red]{str(e)}[/]")
+                    
+            except Exception as e:
+                self.log_message(f"❌ Core execution exception hit: [bold red]{str(e)}[/]")
+            self.log_msg("✅ AI turn completed. Updating UI...")    
+            self.update_ui()
+            if not self.game.winner and self.controllers[self.game.turn] == "ai":
+                    self.run_worker(self.trigger_ai_turn())
             
-        self.update_ui()
+        except Exception as e:
+            tb = traceback.format_exc()
+            self.log_msg(f"[bold red]❌ ERROR IN AI TURN:[/] {e}", level="error")
+            self.log_msg(f"[red]{tb}[/]", level="error")
 
     async def on_input_submitted(self, event: Input.Submitted) -> None:
         """Fires automatically when the user hits Enter inside the move text input."""
-        if self.game.turn != "blue" or self.game.winner:
+        if self.controllers[self.game.turn] != "human" or self.game.winner:
             return
 
         user_input = event.value.strip()
@@ -353,7 +428,7 @@ class OnitamaTUI(App):
                 
                 self.update_ui()
                 
-                if not self.game.winner and self.game.turn == "red":
+                if not self.game.winner and self.controllers[self.game.turn] == "ai":
                     self.run_worker(self.trigger_ai_turn())
             else:
                 self.log_message("[bold red]Error:[/] Invalid ID range choice.")
@@ -372,7 +447,15 @@ class OnitamaTUI(App):
         self.update_ui()
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Onitama TUI Dashboard")
+    parser.add_argument(
+        "--mode", 
+        choices=CONTROLLERS.keys(), 
+        default=DEFAULT_MODE,
+        help="Choose game mode: pvai (Player vs AI), pvp (Hotseat), aivai (AI vs AI)"
+    )
+    args = parser.parse_args()
     setup_logger()  # Starts the log engine
-    logging.info("Game started via CLI environment.")
-    app = OnitamaTUI()
+    logging.info("Game started via TUI environment.")
+    app = OnitamaTUI(mode=args.mode)
     app.run()

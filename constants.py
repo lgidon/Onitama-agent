@@ -17,22 +17,22 @@ CARD_DATABASE = {
     "Tiger": {
         "offsets": [(2, 0), (-1, 0)],
         "color": "blue",
-        "description": "Highly aggressive vertical leaps. 2 spaces forward, 1 space backward."
+        "description": "Highly aggressive vertical leaps. 2 spaces forward, 1 space backward. Can be used to quickly advance or retreat but has no flexibility."
     },
     "Dragon": {
         "offsets": [(1, -2), (-1, 2), (-1, -1), (-1, 1)],
         "color": "red",
-        "description": "Wide forward diagonal sweeps and tight backward diagonal escapes."
+        "description": "Wide forward diagonal sweeps and tight backward diagonal escapes. One forward and two to the left or right, or one backward and one to the left or right. Very flexible and can be used to control the board and to escape from threats."
     },
     "Crab": {
         "offsets": [(1, 0), (0, -2), (0, 2)],
         "color": "blue",
-        "description": "Heavy horizontal movements. 2 spaces left or right, 1 space forward."
+        "description": "Heavy horizontal movements. 2 spaces left or right, 1 space forward. Can be used for suprise moves and to control the board."
     },
     "Elephant": {
         "offsets": [(1, -1), (1, 1), (0, -1), (0, 1)],
         "color": "red",
-        "description": "Sturdy diagonal steps and tight lateral movements. Highly defensive."
+        "description": "All front and side movements except directly ahead. Highly defensive."
     },
     "Monkey": {
         "offsets": [(-1, -1), (-1, 1), (1, -1), (1, 1)],
@@ -47,52 +47,52 @@ CARD_DATABASE = {
     "Frog": {
         "offsets": [(1, -1), (0, -2), (-1, 1)],
         "color": "red",
-        "description": "Leaps aggressively to the left, retreats diagonally backward-right."
+        "description": "Leaps aggressively diagonally left and forward, but can also jump 2 spaces to the left. In addition it has the option to retreat diagonally backward-right. An aggresive card that can be used to control the board."
     },
     "Rabbit": {
         "offsets": [(-1, 1), (0, 2), (1, -1)],
         "color": "blue",
-        "description": "Leaps aggressively to the right, retreats diagonally backward-left."
+        "description": "Leaps aggressively diagonally right and forward, but can also jump 2 spaces to the right. In addition it has the option to retreat diagonally backward-left. An aggresive card that can be used to control the board."
     },
     "Mantis": {
         "offsets": [(1, -1), (1, 1), (-1, 0)],
         "color": "red",
-        "description": "Strikes forward diagonally, but slips straight backward."
+        "description": "Strikes forward diagonally, or slips straight backward."
     },
     "Horse": {
         "offsets": [(-1, 0), (0, -1), (1, 0)],
         "color": "red",
-        "description": "Linear vertical maneuvers with a slight bias to step left."
+        "description": "Can move forward, backward, or left. A versatile and balanced card."
     },
     "Ox": {
         "offsets": [(-1, 0), (0, 1), (1, 0)],
         "color": "blue",
-        "description": "Linear vertical maneuvers with a slight bias to step right."
+        "description": "Can move forward, backward, or right. A versatile and balanced card."
     },
     "Crane": {
         "offsets": [(1, 0), (1, -1), (1, 1)],
         "color": "blue",
-        "description": "Advances straight forward, retreats along clean backward diagonals."
+        "description": "Advances straight forward, retreats along backward diagonals. Simple and effective for advancing while maintaining a defensive posture."
     },
     "Goose": {
         "offsets": [(1, -1), (0, -1), (0, 1), (1, 1)],
         "color": "blue",
-        "description": "Splays out to the left, with lateral and backward-right options."
+        "description": "Offensively splayed to the left and defensively splayed to the right."
     },
     "Rooster": {
         "offsets": [(1, 1), (0, 1), (0, -1), (-1, -1)],
         "color": "red",
-        "description": "Splays out to the right, with lateral and backward-left options."
+        "description": "Offensively splayed to the right and defensively splayed to the left."
     },
     "Eel": {
         "offsets": [(-1, -1), (0, 1), (1, -1)],
         "color": "blue",
-        "description": "Asymmetric, left-heavy forward steps with a quick right sidestep."
+        "description": "Asymmetric, left-heavy forward and backward steps with a quick right sidestep."
     },
     "Cobra": {
         "offsets": [(-1, 1), (0, -1), (1, 1)],
         "color": "red",
-        "description": "Asymmetric, right-heavy forward steps with a quick left sidestep."
+        "description": "Asymmetric, right-heavy forward and backward steps with a quick left sidestep."
     }
 }
 
@@ -103,3 +103,11 @@ COLOR_BLUE_BOLD = "\033[1;34m"
 COLOR_YELLOW = "\033[1;33m"
 COLOR_GREEN = "\033[0;32m"
 COLOR_MUTED = "\033[90m"  # Dark gray for grid boundaries
+
+CONTROLLERS = {
+    "pvai":  {"red": "ai",    "blue": "human"},
+    "pvp":   {"red": "human", "blue": "human"},
+    "aivai": {"red": "ai",    "blue": "ai"}
+}
+
+DEFAULT_MODE = "pvai"

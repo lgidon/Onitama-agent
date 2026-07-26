@@ -168,4 +168,4 @@ def parse_llm_json(raw_response_text: str) -> dict:
         cleaned_text = json_match.group(0)
 
     # 3. Parse and return
-    return json.loads(cleaned_text)
+    return cleaned_text

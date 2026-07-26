@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 
 import requests
 
@@ -78,20 +79,22 @@ Analyze the options and select the best 'move_id'. Respond ONLY with the raw JSO
         result = response.json()
         raw_content = result['choices'][0]['message']['content'].strip()
 
+        cleaned_content = parse_llm_json(raw_content)
+
         if verbose:
             logging.debug("\n--- [VERBOSE] RAW LLM OUTPUT START ---")
             logging.debug(raw_content)
             logging.debug("--- [VERBOSE] RAW LLM OUTPUT END ---\n")
             
         # Clean potential markdown fences (like ```json ... ```) if the model adds them
-        if raw_content.startswith("```"):
-            lines = raw_content.split("\n")
+        if cleaned_content.startswith("```"):
+            lines = cleaned_content.split("\n")
             # Remove the first line (```json) and the last line (```)
-            raw_content = "\n".join(lines[1:-1]) if lines[-1].startswith("```") else "\n".join(lines[1:])
-            raw_content = raw_content.strip()
+            cleaned_content = "\n".join(lines[1:-1]) if lines[-1].startswith("```") else "\n".join(lines[1:])
+            cleaned_content = cleaned_content.strip()
 
         # 5. Parse the JSON response
-        data = json.loads(raw_content)
+        data = json.loads(cleaned_content)
         chosen_id = int(data.get("move_id"))
         reasoning = data.get("reasoning", "No reasoning provided.")
 
@@ -153,3 +156,16 @@ def get_card_cheat_sheet(cards_in_play: list) -> str:
             sheet.append(f"- {card}: Standard movement card.")
             
     return "\n".join(sheet)
+
+def parse_llm_json(raw_response_text: str) -> dict:
+    """Strips <think> tags and extracts valid JSON payload."""
+    # 1. Remove anything inside <think>...</think> tags (including multiline)
+    cleaned_text = re.sub(r'<think>.*?</think>', '', raw_response_text, flags=re.DOTALL).strip()
+    
+    # 2. Extract the JSON block (in case there's markdown code fencing like ```json ... ```)
+    json_match = re.search(r'\{.*\}', cleaned_text, flags=re.DOTALL)
+    if json_match:
+        cleaned_text = json_match.group(0)
+
+    # 3. Parse and return
+    return json.loads(cleaned_text)

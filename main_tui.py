@@ -399,8 +399,11 @@ class OnitamaTUI(App):
                     
             except Exception as e:
                 self.log_message(f"❌ Core execution exception hit: [bold red]{str(e)}[/]")
-                
+            self.log_msg("✅ AI turn completed. Updating UI...")    
             self.update_ui()
+            if not self.game.winner and self.controllers[self.game.turn] == "ai":
+                    self.run_worker(self.trigger_ai_turn())
+            
         except Exception as e:
             tb = traceback.format_exc()
             self.log_msg(f"[bold red]❌ ERROR IN AI TURN:[/] {e}", level="error")

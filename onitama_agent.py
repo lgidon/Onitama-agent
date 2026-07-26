@@ -30,6 +30,7 @@ def get_local_agent_move(board_text: str, legal_moves: list, cards_in_play: list
 
     # 2. Define the System Prompt optimized for a local 3B model
     system_prompt = f"""You are a Grandmaster AI playing the board game Onitama. You are playing as the {color.upper()} player, therefore you may only move {color.upper()} pieces and can capture the opponent's pieces.
+On your turn, you may move a signle piece of your color according to the movement rules of one of your two cards. After you move, the card you used will be given to your opponent, and you will receive the neutral table card in exchange.
 Your goal is to win using one of the two standard Win Conditions:
 1. **Way of the Stone**: Capture the opponent's Master piece ('RM' if you are Blue, 'BM' if you are Red).
 2. **Way of the Stream**: Move your own Master piece to the opponent's starting temple arch (col 2 of their home row).
@@ -41,7 +42,7 @@ Your goal is to win using one of the two standard Win Conditions:
 - **Priority 4 (Positioning):** Protect your home temple arch from oncoming enemy Masters.
 
 You will receive the current board state and a list of validated legal moves.
-Analyze the threats, choose the best move, and respond ONLY in this JSON format:
+Analyze the threats, the cards you have, your opponent has and on the table, choose the best move, and respond ONLY in this JSON format:
 {{
   "reasoning": "A concise, 1-sentence tactical justification explaining how this move blocks a threat, sets up a win, or secures positional advantage.",
   "move_id": <int>

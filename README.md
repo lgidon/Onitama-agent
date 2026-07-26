@@ -20,6 +20,8 @@ An elegant, terminal-based implementation of the abstract strategy board game On
 
 * Modern Configuration: Fully customizable environment variables, logging parameters, and AI thresholds managed via a clean, standardized `config.toml` file.
 
+* P vs. P & AI vs. AI: Can be used for both hot seat play and head to head AI.
+
 ## 🛠️ Coding Choices & Strategies
 This codebase was structured with specific architectural decisions designed to balance performance, UI responsiveness, and code maintainability:
 ### 1. Decoupled, Environment-Agnostic Agent
@@ -99,6 +101,13 @@ python main.py
 5. Run the TUI Version:
 ```
 python main_tui.py
+```
+
+Note: For both versions the default remains P vs. AI. <br>
+To run either as P vs. P or AI vs. AI, use the --mode flag:
+```
+python main.py --mode pvp
+python main_tui.py --mode aivai
 ```
 
 

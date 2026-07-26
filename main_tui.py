@@ -129,7 +129,9 @@ class OnitamaTUI(App):
     def __init__(self, mode=DEFAULT_MODE):
         super().__init__()
         self.mode = mode
+        self.log_msg(f"Mode = {mode}", level="info")
         self.controllers = CONTROLLERS[mode]  # e.g. {"red": "ai", "blue": "ai"}
+        self.log_msg(f"Controllers = {self.controllers}", level="info")
         self.game = OnitamaGame()
 
     def log_msg(self, message: str, level: str = "info") -> None:
@@ -167,6 +169,8 @@ class OnitamaTUI(App):
 
         active_player = self.game.turn
         controller = self.controllers[active_player]
+
+        self.log_msg(f"Active Player: {active_player} ({controller})")
 
         if controller == "human":
             self.log_message(f"[yellow]Waiting for {active_player.upper()} (Human) selection...[/]")
@@ -271,20 +275,35 @@ class OnitamaTUI(App):
         self.query_one("#game-board-widget", Static).update(self.get_styled_board())
         
         # Column 1: Your Cards (Blue)
-        your_cards_text = [
-            "[bold cyan]=== YOUR CARDS ===[/]\n",
-            self.render_card_grid(self.game.blue_cards[0], "BLUE CARD 1"),
-            self.render_card_grid(self.game.blue_cards[1], "BLUE CARD 2")
+
+        if self.game.turn == "blue":
+            your_cards_text = [
+                "[bold cyan]=== YOUR CARDS ===[/]\n",
+                self.render_card_grid(self.game.blue_cards[0], f"{self.game.turn.upper()} CARD 1"),
+                self.render_card_grid(self.game.blue_cards[1], f"{self.game.turn.upper()} CARD 2")
+            ]
+            opp_cards_text = [
+                "[bold red]=== OPPONENT & TABLE ===[/]\n",
+                self.render_card_grid(self.game.red_cards[0], f"{self.game.turn.upper()} CARD 1"),
+                self.render_card_grid(self.game.red_cards[1], f"{self.game.turn.upper()} CARD 2"),
+                self.render_card_grid(self.game.table_card, "ON TABLE - EXCHANGE POOL")
         ]
+        else:
+            your_cards_text = [
+                "[bold cyan]=== YOUR CARDS ===[/]\n",
+                self.render_card_grid(self.game.red_cards[0], f"{self.game.turn.upper()} CARD 1"),
+                self.render_card_grid(self.game.red_cards[1], f"{self.game.turn.upper()} CARD 2")
+            ]
+            opp_cards_text = [
+                "[bold red]=== OPPONENT & TABLE ===[/]\n",
+                self.render_card_grid(self.game.blue_cards[0], f"{self.game.turn.upper()} CARD 1"),
+                self.render_card_grid(self.game.blue_cards[1], f"{self.game.turn.upper()} CARD 2"),
+                self.render_card_grid(self.game.table_card, "ON TABLE - EXCHANGE POOL")
+            ]
         self.query_one("#your-cards-widget", Static).update("\n".join(your_cards_text))
 
         # Column 2: Opponent Cards (Red) + Table Card
-        opp_cards_text = [
-            "[bold red]=== OPPONENT & TABLE ===[/]\n",
-            self.render_card_grid(self.game.red_cards[0], "RED CARD 1"),
-            self.render_card_grid(self.game.red_cards[1], "RED CARD 2"),
-            self.render_card_grid(self.game.table_card, "ON TABLE - EXCHANGE POOL")
-        ]
+
         self.query_one("#opponent-cards-widget", Static).update("\n".join(opp_cards_text))
         
         moves_widget = self.query_one("#moves-list-widget", Static)
@@ -296,9 +315,10 @@ class OnitamaTUI(App):
             btn.visible = False
             input_box.visible = False
             return
-
-        if self.game.turn == "blue":
-            self.current_legal_moves = self.game.get_legal_moves("blue")
+        
+        self.log_msg(f"Updating UI for {self.game.turn.upper()} turn ({self.controllers[self.game.turn]})")
+        if self.controllers[self.game.turn] == "human":
+            self.current_legal_moves = self.game.get_legal_moves(self.game.turn)
             
             if not self.current_legal_moves:
                 moves_widget.update("[bold red]No valid moves! Pass turn.[/]")
@@ -388,7 +408,7 @@ class OnitamaTUI(App):
 
     async def on_input_submitted(self, event: Input.Submitted) -> None:
         """Fires automatically when the user hits Enter inside the move text input."""
-        if self.game.turn != "blue" or self.game.winner:
+        if self.controllers[self.game.turn] != "human" or self.game.winner:
             return
 
         user_input = event.value.strip()
@@ -405,7 +425,7 @@ class OnitamaTUI(App):
                 
                 self.update_ui()
                 
-                if not self.game.winner and self.game.turn == "red":
+                if not self.game.winner and self.controllers[self.game.turn] == "ai":
                     self.run_worker(self.trigger_ai_turn())
             else:
                 self.log_message("[bold red]Error:[/] Invalid ID range choice.")

@@ -1,5 +1,16 @@
-from constants import CARD_DATABASE, RED_THRONE, BLUE_THRONE, EMPTY, COLOR_RED_BOLD, COLOR_BLUE_BOLD, COLOR_RESET, COLOR_MUTED
 import random
+
+from constants import (
+    BLUE_THRONE,
+    CARD_DATABASE,
+    COLOR_BLUE_BOLD,
+    COLOR_MUTED,
+    COLOR_RED_BOLD,
+    COLOR_RESET,
+    EMPTY,
+    RED_THRONE,
+)
+
 
 class OnitamaGame:
     def __init__(self):

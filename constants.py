@@ -103,3 +103,11 @@ COLOR_BLUE_BOLD = "\033[1;34m"
 COLOR_YELLOW = "\033[1;33m"
 COLOR_GREEN = "\033[0;32m"
 COLOR_MUTED = "\033[90m"  # Dark gray for grid boundaries
+
+CONTROLLERS = {
+    "pvai":  {"red": "ai",    "blue": "human"},
+    "pvp":   {"red": "human", "blue": "human"},
+    "aivai": {"red": "ai",    "blue": "ai"}
+}
+
+DEFAULT_MODE = "pvai"

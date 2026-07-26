@@ -23,7 +23,7 @@ def ai_move(color:str, legal_moves: list[str], game:OnitamaGame) -> str:
     board_text = game.get_text_representation()
     
     # Call the agent module
-    ai_result = get_local_agent_move(board_text, legal_moves, game.red_cards+game.blue_cards+[game.table_card], True)
+    ai_result = get_local_agent_move(board_text, legal_moves, game.red_cards+game.blue_cards+[game.table_card], color,True)
     
     print("\n--- 🤖 AI Agent Reasoning ---")
     print(ai_result["reasoning"])
